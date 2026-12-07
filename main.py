@@ -1,14 +1,9 @@
 import json
 import os
-import urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from ldap3 import Server, Connection, ALL
 
-import time
 SECRET_PATH = "/var/run/secrets/app/API_TOKEN"
-START_TIME = time.time()
-REQUEST_COUNT = 0
-LDAP_QUERIES = 0
 IMAGE_PATH = "/app/k8s-devsecops-architecture.png"
 SCAN_REPORT_PATH = "/app/security-scan.json"
 
@@ -37,39 +32,6 @@ def get_scan_summary():
     except Exception:
         pass
     return default_data
-
-LOGIN_HTML = """<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Login Corporativo - OpenLDAP</title>
-<style>
-body { font-family:system-ui,sans-serif; background:#0f172a; color:#e2e8f0; display:flex; justify-content:center; align-items:center; height:100vh; margin:0; }
-.box { background:#1e293b; padding:2rem; border-radius:14px; border:1px solid #334155; width:100%; max-width:380px; box-shadow:0 10px 25px rgba(0,0,0,.4); }
-h2 { margin-top:0; color:#38bdf8; text-align:center; }
-input { width:100%; padding:.75rem; margin:.5rem 0 1rem; border-radius:8px; border:1px solid #475569; background:#0f172a; color:#fff; box-sizing:border-box; }
-button { width:100%; padding:.8rem; border:none; border-radius:8px; background:linear-gradient(90deg,#059669,#0284c7); color:#fff; font-weight:700; cursor:pointer; }
-.msg { margin-top:1rem; padding:.75rem; border-radius:8px; text-align:center; font-size:.9rem; }
-.ok { background:rgba(16,185,129,.2); border:1px solid #10b981; color:#34d399; }
-.err { background:rgba(239,68,68,.2); border:1px solid #ef4444; color:#f87171; }
-a { display:block; text-align:center; margin-top:1rem; color:#94a3b8; text-decoration:none; font-size:.85rem; }
-</style>
-</head>
-<body>
-<div class="box">
-<h2>🔐 Autenticação OpenLDAP</h2>
-<form method="POST" action="/login">
-<label>Usuário (UID)</label>
-<input type="text" name="username" placeholder="Ex: jolman" required>
-<label>Senha Corporativa</label>
-<input type="password" name="password" placeholder="••••••••" required>
-<button type="submit">Entrar via LDAP</button>
-</form>
-{feedback}
-<a href="/">← Voltar ao Painel DevSecOps</a>
-</div>
-</body>
-</html>"""
 
 HTML_TEMPLATE = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -135,39 +97,6 @@ body {{ font-family:system-ui,-apple-system,sans-serif; background:radial-gradie
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path == "/login":
-            self.send_response(200)
-            self.send_header("Content-type", "text/html; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(LOGIN_HTML.format(feedback="").encode("utf-8"))
-            return
-        global REQUEST_COUNT, LDAP_QUERIES
-        REQUEST_COUNT += 1
-        if self.path in ("/ldap-status", "/ldap-photo"):
-            LDAP_QUERIES += 1
-
-        if self.path == "/metrics":
-            uptime = round(time.time() - START_TIME, 2)
-            scan = get_scan_summary()
-            metrics_body = (
-                "# HELP app_http_requests_total Total de requisicoes HTTP atendidas\n"
-                "# TYPE app_http_requests_total counter\n"
-                f"app_http_requests_total {REQUEST_COUNT}\n"
-                "# HELP app_ldap_queries_total Total de consultas realizadas no OpenLDAP\n"
-                "# TYPE app_ldap_queries_total counter\n"
-                f"app_ldap_queries_total {LDAP_QUERIES}\n"
-                "# HELP app_uptime_seconds Tempo de atividade da aplicacao em segundos\n"
-                "# TYPE app_uptime_seconds gauge\n"
-                f"app_uptime_seconds {uptime}\n"
-                "# HELP app_security_fixable_cves Vulnerabilidades corrigiveis detectadas\n"
-                "# TYPE app_security_fixable_cves gauge\n"
-                f"app_security_fixable_cves {scan['trivy_critical'] + scan['trivy_high']}\n"
-            )
-            self.send_response(200)
-            self.send_header("Content-type", "text/plain; version=0.0.4; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(metrics_body.encode("utf-8"))
-            return
         if self.path == "/ldap-status":
             try:
                 server = Server("openldap-service", port=389, get_info=ALL)
@@ -227,39 +156,10 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(HTML_TEMPLATE.format(token=get_masked_token(), **scan).encode("utf-8"))
 
-        def do_POST(self):
-        global REQUEST_COUNT, LDAP_QUERIES
-        REQUEST_COUNT += 1
-        if self.path == "/login":
-            LDAP_QUERIES += 1
-            length = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(length).decode("utf-8")
-            params = urllib.parse.parse_qs(body)
-            user = params.get("username", [""])[0].strip()
-            pwd = params.get("password", [""])[0]
-            user_dn = f"uid={user},ou=usuarios,dc=empresa,dc=local"
-            try:
-                server = Server("openldap-service", port=389, get_info=ALL)
-                conn = Connection(server, user=user_dn, password=pwd, auto_bind=True)
-                conn.search(user_dn, "(objectClass=inetOrgPerson)", attributes=["cn", "mail"])
-                cn = str(conn.entries[0].cn) if conn.entries else user
-                mail = str(conn.entries[0].mail) if conn.entries else ""
-                conn.unbind()
-                fb = f'<div class="msg ok">✅ Autenticado com sucesso!<br><strong>{cn}</strong> ({mail})</div>'
-            except Exception:
-                fb = '<div class="msg err">❌ Falha no Bind LDAP: usuário ou senha inválidos.</div>'
-            self.send_response(200)
-            self.send_header("Content-type", "text/html; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(LOGIN_HTML.format(feedback=fb).encode("utf-8"))
-            return
-
     def log_message(self, format, *args):
         return
 
 if __name__ == "__main__":
     HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
-
-
 
 
