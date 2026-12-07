@@ -1,0 +1,9 @@
+{
+  "timestamp": "07/12/2026 02:43",
+  "scout_fixable": 0,
+  "status": "APROVADO (100/100)",
+  "config_issues": 0,
+  "trivy_high": 0,
+  "trivy_critical": 0,
+  "base_image": "debian:bookworm-slim (puro)"
+}

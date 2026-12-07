@@ -31,7 +31,7 @@ RUN groupadd -r -g 10001 appgroup && \
 WORKDIR /app
 
 COPY --from=builder --chown=10001:10001 /opt/venv /opt/venv
-COPY --chown=10001:10001 main.py /app/
+COPY --chown=10001:10001 main.py k8s-devsecops-architecture.png security-scan.json /app/
 
 USER 10001
 
@@ -41,4 +41,6 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8080', timeout=2)" || exit 1
 
 CMD ["python3", "main.py"]
+
+
 
