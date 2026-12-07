@@ -12,11 +12,11 @@ def get_masked_token():
             token = f.read().strip()
             return f"{token[:5]}***" if len(token) > 5 else "***"
     except Exception:
-        return "Nao-Carregado"
+        return "Não-Carregado"
 
 def get_scan_summary():
     default_data = {
-        "timestamp": "Validado no Build",
+        "timestamp": "Validado na Compilação",
         "base_image": "debian:bookworm-slim (puro)",
         "trivy_critical": 0,
         "trivy_high": 0,
@@ -65,29 +65,29 @@ body {{ font-family:system-ui,-apple-system,sans-serif; background:radial-gradie
 <body>
 <div class="container">
 <div class="header">
-<h1>🛡️ Arquitetura DevSecOps Enterprise no Kubernetes</h1>
-<p>App Python Debian-Slim Segura rodando no namespace <strong>app-segura</strong></p>
-<span class="badge">🔒 HTTPS/TLS Ativo | Token SealedSecret: {token}</span>
+<h1>🛡️ Arquitetura DevSecOps Corporativa no Kubernetes</h1>
+<p>Aplicação Python Debian-Slim Segura rodando no espaço de nomes <strong>app-segura</strong></p>
+<span class="badge">🔒 HTTPS/TLS Ativo | Chave Criptografada: {token}</span>
 </div>
 <div class="hero"><img src="/arquitetura.png" alt="Arquitetura DevSecOps Kubernetes"></div>
 <div class="scan">
 <div class="scan-head">
-<h2>🔍 Relatório de Varredura de Vulnerabilidades (Trivy &amp; Docker Scout)</h2>
-<span style="font-size:.82rem;color:#94a3b8;">Base: <strong>{base_image}</strong> | Auditoria: <strong>{timestamp}</strong></span>
+<h2>🔍 Relatório de Varredura de Vulnerabilidades (Trivy e Docker Scout)</h2>
+<span style="font-size:.82rem;color:#94a3b8;">Imagem Base: <strong>{base_image}</strong> | Auditoria: <strong>{timestamp}</strong></span>
 </div>
 <div class="metrics">
-<div class="m-box"><div class="m-val">{trivy_critical}</div><div class="m-lbl">CVEs Críticas (Trivy)</div><div class="m-sub">Severidade CRITICAL</div></div>
-<div class="m-box"><div class="m-val">{trivy_high}</div><div class="m-lbl">CVEs Altas (Trivy)</div><div class="m-sub">Corrigíveis (Fixable)</div></div>
-<div class="m-box"><div class="m-val">{scout_fixable}</div><div class="m-lbl">Docker Scout Fixable</div><div class="m-sub">Todas as Severidades</div></div>
-<div class="m-box"><div class="m-val">{config_issues}</div><div class="m-lbl">Falhas IaC / K8s</div><div class="m-sub">Trivy Config &amp; K8s</div></div>
-<div class="m-box"><div class="m-val" style="font-size:1.2rem;padding-top:.45rem;">✅ {status}</div><div class="m-lbl">Conformidade Geral</div><div class="m-sub">Pod Security Restricted</div></div>
+<div class="m-box"><div class="m-val">{trivy_critical}</div><div class="m-lbl">Falhas Críticas (Trivy)</div><div class="m-sub">Severidade Crítica</div></div>
+<div class="m-box"><div class="m-val">{trivy_high}</div><div class="m-lbl">Falhas Altas (Trivy)</div><div class="m-sub">Com Correção Disponível</div></div>
+<div class="m-box"><div class="m-val">{scout_fixable}</div><div class="m-lbl">Pendências Docker Scout</div><div class="m-sub">Todas as Severidades</div></div>
+<div class="m-box"><div class="m-val">{config_issues}</div><div class="m-lbl">Falhas de Configuração</div><div class="m-sub">Manifestos e Cluster</div></div>
+<div class="m-box"><div class="m-val" style="font-size:1.2rem;padding-top:.45rem;">✅ {status}</div><div class="m-lbl">Conformidade Geral</div><div class="m-sub">Segurança de Pod Restrita</div></div>
 </div>
 </div>
 <div class="grid">
-<div class="card"><h3>1. Supply Chain &amp; Imagem</h3><p>Multi-stage build com Debian Bookworm-Slim puro, sem pip/setuptools residuais e 0 CVEs corrigiveis.</p></div>
-<div class="card"><h3>2. Pod Security Restricted</h3><p>Execucao sem privilegios (UID 10001), seccomp RuntimeDefault, drop ALL capabilities e sistema raiz imutavel.</p></div>
-<div class="card"><h3>3. Rede Zero-Trust (Calico)</h3><p>Bloqueio padrao de trafego lateral e saida externa, permitindo apenas o Ingress Controller na porta 8080 e DNS.</p></div>
-<div class="card"><h3>4. Resiliencia &amp; Segredos</h3><p>Credenciais criptografadas com Sealed Secrets, Probes de saude, ResourceQuota e escalonamento automatico (HPA).</p></div>
+<div class="card"><h3>1. Cadeia de Suprimentos e Imagem</h3><p>Compilação em múltiplos estágios com Debian Bookworm-Slim puro, sem pacotes residuais e 0 vulnerabilidades corrigíveis.</p></div>
+<div class="card"><h3>2. Segurança de Pod Restrita</h3><p>Execução sem privilégios administrativos (UID 10001), perfil seccomp padrão, remoção total de capacidades e sistema de arquivos imutável.</p></div>
+<div class="card"><h3>3. Rede de Confiança Zero (Calico)</h3><p>Bloqueio padrão de tráfego lateral e saída externa, liberando apenas o controlador de entrada na porta 8080 e consultas DNS internas.</p></div>
+<div class="card"><h3>4. Resiliência e Cofre de Segredos</h3><p>Credenciais criptografadas com Sealed Secrets, sondas de integridade ativas, cotas de recursos e escalonamento automático sob demanda.</p></div>
 </div>
 </div>
 </body>
@@ -105,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(data)
             except Exception:
-                self.send_error(404, "Imagem nao encontrada")
+                self.send_error(404, "Imagem não encontrada")
             return
         scan = get_scan_summary()
         self.send_response(200)
