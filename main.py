@@ -70,7 +70,7 @@ body {{ font-family:system-ui,-apple-system,sans-serif; background:radial-gradie
 <p>Aplicação Python Debian-Slim Segura rodando no espaço de nomes <strong>app-segura</strong></p>
 <span class="badge">🔒 HTTPS/TLS Ativo | Chave Criptografada: {token}</span>
 </div>
-<div class="hero"><img src="/arquitetura.png" alt="Arquitetura DevSecOps Kubernetes"></div>
+<div class="hero"><img src="/ldap-photo" alt="Arquitetura DevSecOps Kubernetes"></div>
 <div class="scan">
 <div class="scan-head">
 <h2>🔍 Relatório de Varredura de Vulnerabilidades (Trivy e Docker Scout)</h2>
@@ -89,6 +89,7 @@ body {{ font-family:system-ui,-apple-system,sans-serif; background:radial-gradie
 <div class="card"><h3>2. Segurança de Pod Restrita</h3><p>Execução sem privilégios administrativos (UID 10001), perfil seccomp padrão, remoção total de capacidades e sistema de arquivos imutável.</p></div>
 <div class="card"><h3>3. Rede de Confiança Zero (Calico)</h3><p>Bloqueio padrão de tráfego lateral e saída externa, liberando apenas o controlador de entrada na porta 8080 e consultas DNS internas.</p></div>
 <div class="card"><h3>4. Resiliência e Cofre de Segredos</h3><p>Credenciais criptografadas com Sealed Secrets, sondas de integridade ativas, cotas de recursos e escalonamento automático sob demanda.</p></div>
+<div class="card"><h3>5. Diretório OpenLDAP e LGPD</h3><p>Identidade de serviço via Bind DN (cn=k8s-app-segura), imagem servida do diretório LDAP e controles técnicos alinhados ao Art. 46 da LGPD.</p></div>
 </div>
 </div>
 </body>
@@ -160,4 +161,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+
 
