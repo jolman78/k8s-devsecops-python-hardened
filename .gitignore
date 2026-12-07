@@ -20,3 +20,6 @@ __pycache__/
 .venv/
 Thumbs.db
 .DS_Store
+
+Novo(a) Documento de Texto.txt
+app-nginx.yaml

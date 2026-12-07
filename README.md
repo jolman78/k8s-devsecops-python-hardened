@@ -24,17 +24,17 @@ Este projeto implementa uma pipeline completa e automatizada de \*\*DevSecOps\*\
 
 | `Dockerfile` | Build \*multi-stage\* baseado em `python:3.12-slim-bookworm`, sem ferramentas de build na imagem final, com `HEALTHCHECK` nativo e usuário não-root (`UID/GID 10001`). |
 
-| `python-seguro.yaml` | Define o namespace isolado (`app-segura` com `PodSecurity: restricted`), `Deployment` endurecido, `Service` e `ResourceQuota`. |
+| `k8s-deployment-hardened.yaml` | Define o namespace isolado (`app-segura` com `PodSecurity: restricted`), `Deployment` endurecido, `Service` e `ResourceQuota`. |
 
-| `network-policy.yaml` | Implementa firewall Zero-Trust via \*\*Calico\*\* (`default-deny-all`), liberando apenas entrada do Ingress Controller na porta `8080` e DNS interno. |
+| `k8s-network-policy-zerotrust.yaml` | Implementa firewall Zero-Trust via \*\*Calico\*\* (`default-deny-all`), liberando apenas entrada do Ingress Controller na porta `8080` e DNS interno. |
 
-| `hpa.yaml` | Configura o \*\*Horizontal Pod Autoscaler\*\* (1 a 5 réplicas) baseado no consumo médio de CPU (`50%`). |
+| `k8s-hpa-autoscaling.yaml` | Configura o \*\*Horizontal Pod Autoscaler\*\* (1 a 5 réplicas) baseado no consumo médio de CPU (`50%`). |
 
-| `ingress.yaml` | Expõe a aplicação via \*\*NGINX Ingress Controller\*\* com redirecionamento forçado para HTTPS/TLS (`https://app-segura.local`). |
+| `k8s-ingress-tls.yaml` | Expõe a aplicação via \*\*NGINX Ingress Controller\*\* com redirecionamento forçado para HTTPS/TLS (`https://app-segura.local`). |
 
-| `sealed-secret.yaml` | Armazena credenciais criptografadas de forma assimétrica via \*\*Bitnami Sealed Secrets\*\* (seguro para versionamento Git). |
+| `k8s-sealed-secret.yaml` | Armazena credenciais criptografadas de forma assimétrica via \*\*Bitnami Sealed Secrets\*\* (seguro para versionamento Git). |
 
-| `Deploy-Seguro.ps1` | Pipeline PowerShell automatizada que audita, constrói, escaneia com \*\*Trivy\*\* e aplica toda a infraestrutura no cluster. |
+| `pipeline-devsecops.ps1` | Pipeline PowerShell automatizada que audita, constrói, escaneia com \*\*Trivy\*\* e aplica toda a infraestrutura no cluster. |
 
 
 
@@ -132,7 +132,7 @@ Para auditar, construir e atualizar toda a aplicação com uma nova versão de i
 
 cd C:\\Ck8s-estudos
 
-.\\Deploy-Seguro.ps1 -ImageTag "1.0.1"
+.\\pipeline-devsecops.ps1 -ImageTag "1.0.1"
 
 ```
 
@@ -199,6 +199,7 @@ cd C:\\Ck8s-estudos
 &#x20; trivy k8s --include-namespaces app-segura --ignore-unfixed --report summary --severity HIGH,CRITICAL
 
 &#x20; ```
+
 
 
 

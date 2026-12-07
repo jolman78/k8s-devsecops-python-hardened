@@ -2,9 +2,9 @@ param(
     [string]$ImageName = "python-app-segura",
     [string]$ImageTag  = "1.0.0",
     [string]$DeploymentName = "python-app-segura",
-    [string]$ManifestFile = "python-seguro.yaml",
-    [string]$NetworkFile = "network-policy.yaml",
-    [string]$HpaFile = "hpa.yaml",
+    [string]$ManifestFile = "k8s-deployment-hardened.yaml",
+    [string]$NetworkFile = "k8s-network-policy-zerotrust.yaml",
+    [string]$HpaFile = "k8s-hpa-autoscaling.yaml",
     [string]$Namespace = "app-segura"
 )
 
@@ -57,3 +57,4 @@ Write-Host "`n[5/5] Executando auditoria final no Kubernetes (namespace: $Namesp
 trivy k8s --include-namespaces $Namespace --ignore-unfixed --report summary --severity HIGH,CRITICAL
 
 Write-Host "`n=== PIPELINE FINALIZADO COM 100% DE CONFORMIDADE E SEGURANÇA! ===" -ForegroundColor Green
+
