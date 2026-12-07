@@ -12,7 +12,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-python-app
+  name: allow-ingress-and-dns-and-ldap
   namespace: app-segura
 spec:
   podSelector:
@@ -31,9 +31,7 @@ spec:
           port: 8080
   egress:
     - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
+        - namespaceSelector: {}
           podSelector:
             matchLabels:
               k8s-app: kube-dns
@@ -45,7 +43,27 @@ spec:
     - to:
         - podSelector:
             matchLabels:
+              app: openldap
+      ports:
+        - protocol: TCP
+          port: 389
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-openldap-from-app
+  namespace: app-segura
+spec:
+  podSelector:
+    matchLabels:
+      app: openldap
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
               app: python-app-segura
       ports:
         - protocol: TCP
-          port: 8080
+          port: 389

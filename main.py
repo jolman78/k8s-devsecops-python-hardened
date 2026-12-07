@@ -1,6 +1,7 @@
 import json
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from ldap3 import Server, Connection, ALL
 
 SECRET_PATH = "/var/run/secrets/app/API_TOKEN"
 IMAGE_PATH = "/app/k8s-devsecops-architecture.png"
@@ -95,6 +96,47 @@ body {{ font-family:system-ui,-apple-system,sans-serif; background:radial-gradie
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/ldap-status":
+            try:
+                server = Server("openldap-service", port=389, get_info=ALL)
+                conn = Connection(server, user="cn=k8s-app-segura,ou=aplicacoes,dc=empresa,dc=local", password="AppLdapPassword2026", auto_bind=True)
+                conn.search("ou=aplicacoes,dc=empresa,dc=local", "(cn=k8s-app-segura)", attributes=["cn", "description", "jpegPhoto"])
+                entry = conn.entries[0] if conn.entries else None
+                photo_bytes = entry.jpegPhoto.value if entry and "jpegPhoto" in entry else b""
+                resp = {
+                    "ldap_conectado": True,
+                    "bind_dn": "cn=k8s-app-segura,ou=aplicacoes,dc=empresa,dc=local",
+                    "cn": str(entry.cn) if entry else "",
+                    "descricao": str(entry.description) if entry else "",
+                    "tamanho_imagem_bytes": len(photo_bytes) if isinstance(photo_bytes, bytes) else 0
+                }
+                conn.unbind()
+                self.send_response(200)
+                self.send_header("Content-type", "application/json; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(json.dumps(resp, indent=2, ensure_ascii=False).encode("utf-8"))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header("Content-type", "application/json; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(json.dumps({"ldap_conectado": False, "erro": str(e)}).encode("utf-8"))
+            return
+
+        if self.path == "/ldap-photo":
+            try:
+                server = Server("openldap-service", port=389, get_info=ALL)
+                conn = Connection(server, user="cn=k8s-app-segura,ou=aplicacoes,dc=empresa,dc=local", password="AppLdapPassword2026", auto_bind=True)
+                conn.search("ou=aplicacoes,dc=empresa,dc=local", "(cn=k8s-app-segura)", attributes=["jpegPhoto"])
+                photo_bytes = conn.entries[0].jpegPhoto.value
+                conn.unbind()
+                self.send_response(200)
+                self.send_header("Content-type", "image/png")
+                self.send_header("Content-Length", str(len(photo_bytes)))
+                self.end_headers()
+                self.wfile.write(photo_bytes)
+            except Exception as e:
+                self.send_error(500, f"Erro ao ler foto do LDAP: {e}")
+            return
         if self.path == "/arquitetura.png":
             try:
                 with open(IMAGE_PATH, "rb") as img:
@@ -118,3 +160,4 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+
