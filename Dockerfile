@@ -11,7 +11,8 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r requirements.txt && \
+    pip uninstall -y setuptools wheel
 
 # Estágio 2: Imagem final ultra-enxuta baseada em Debian puro (sem pip global)
 FROM debian:bookworm-slim
@@ -46,5 +47,6 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8080', timeout=2)" || exit 1
 
 CMD ["python3", "main.py"]
+
 
 
