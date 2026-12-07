@@ -20,7 +20,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN apt-get update && \
     apt-get upgrade -y && \
-    apt-get install -y --no-install-recommends python3-minimal && \
+    apt-get install -y --no-install-recommends python3 && \
     find /usr/lib -name "*setuptools*" -o -name "*wheel*" -o -name "*pip*" | xargs rm -rf && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
@@ -41,3 +41,4 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8080', timeout=2)" || exit 1
 
 CMD ["python3", "main.py"]
+

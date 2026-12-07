@@ -19,6 +19,7 @@ Este projeto implementa uma pipeline completa e automatizada de **DevSecOps** pa
 | `k8s-ingress-tls.yaml` | Expõe a aplicação via **NGINX Ingress Controller** com redirecionamento forçado para HTTPS/TLS (`https://app-segura.local`). |
 | `k8s-sealed-secret.yaml` | Armazena credenciais criptografadas de forma assimétrica via **Bitnami Sealed Secrets** (seguro para versionamento Git). |
 | `pipeline-devsecops.ps1` | Pipeline PowerShell automatizada que audita, constrói, escaneia com **Trivy** e aplica toda a infraestrutura no cluster. |
+| `iniciar-cluster.ps1` | Script de inicialização automatizada que sobe o Docker Desktop, o Minikube e o túnel HTTPS em segundo plano (MinikubeTunnelAuto). |
 | `k8s-devsecops-architecture.png` | Diagrama visual isométrico da arquitetura de segurança implementada. |
 
 ---
@@ -102,3 +103,4 @@ cd C:\Ck8s-estudos\k8s-devsecops-python-hardened
   ```powershell
   trivy k8s --include-namespaces app-segura --ignore-unfixed --report summary --severity HIGH,CRITICAL
   ```
+
