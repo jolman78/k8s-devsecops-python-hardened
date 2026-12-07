@@ -1,5 +1,7 @@
 \# Arquitetura DevSecOps Enterprise no Kubernetes (Minikube)
 
+![Arquitetura DevSecOps](./k8s-devsecops-architecture.png)
+
 
 
 Este projeto implementa uma pipeline completa e automatizada de \*\*DevSecOps\*\* para aplicações Python rodando em Kubernetes, aplicando defesa em profundidade desde a construção da imagem até o isolamento de rede, escalabilidade e criptografia de segredos.
@@ -199,6 +201,8 @@ cd C:\\Ck8s-estudos
 &#x20; trivy k8s --include-namespaces app-segura --ignore-unfixed --report summary --severity HIGH,CRITICAL
 
 &#x20; ```
+
+
 
 
 
