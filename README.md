@@ -1,8 +1,8 @@
-# Arquitetura DevSecOps Enterprise no Kubernetes (Minikube)
+# Arquitetura DevSecOps Corporativa no Kubernetes (Minikube & Cloud)
 
 ![Arquitetura DevSecOps](./k8s-devsecops-architecture.png)
 
-Este projeto implementa uma pipeline completa e automatizada de **DevSecOps** para aplicações Python rodando em Kubernetes, aplicando defesa em profundidade desde a construção da imagem até o isolamento de rede, escalabilidade e criptografia de segredos.
+Este projeto implementa uma arquitetura completa de **DevSecOps**, **Zero-Trust** e **Governança de Dados (LGPD)** para aplicações Python em Kubernetes, abrangendo desde o endurecimento de imagens (*Debian Bookworm-Slim* puro com zero vulnerabilidades corrigíveis) até autenticação em diretório **OpenLDAP**, criptografia de segredos e deploy contínuo na nuvem.
 
 ---
 
@@ -10,97 +10,75 @@ Este projeto implementa uma pipeline completa e automatizada de **DevSecOps** pa
 
 | Arquivo | Função |
 | :--- | :--- |
-| `main.py` | Servidor HTTP em Python que lê segredos montados em memória (`/var/run/secrets/app`) e expõe a aplicação na porta `8080`. |
-| `requirements.txt` | Lista de dependências Python instaladas em ambiente virtual isolado (`/opt/venv`). |
-| `Dockerfile` | Build *multi-stage* com imagem final em **`debian:bookworm-slim` puro** (`152.47 MB`), sem `pip`/`setuptools`/`wheel`, com `HEALTHCHECK` nativo e usuário não-root (`UID/GID 10001`). |
-| `k8s-deployment-hardened.yaml` | Define o namespace isolado (`app-segura` com `PodSecurity: restricted`), `Deployment` endurecido, `Service` e `ResourceQuota`. |
-| `k8s-network-policy-zerotrust.yaml` | Implementa firewall Zero-Trust via **Calico** (`default-deny-all`), liberando apenas entrada do Ingress Controller na porta `8080` e DNS interno. |
-| `k8s-hpa-autoscaling.yaml` | Configura o **Horizontal Pod Autoscaler** (1 a 5 réplicas) baseado no consumo médio de CPU (`50%`). |
-| `k8s-ingress-tls.yaml` | Expõe a aplicação via **NGINX Ingress Controller** com redirecionamento forçado para HTTPS/TLS (`https://app-segura.local`). |
-| `k8s-sealed-secret.yaml` | Armazena credenciais criptografadas de forma assimétrica via **Bitnami Sealed Secrets** (seguro para versionamento Git). |
-| `pipeline-devsecops.ps1` | Pipeline PowerShell automatizada que audita, constrói, escaneia com **Trivy** e aplica toda a infraestrutura no cluster. |
-| `iniciar-cluster.ps1` | Script de inicialização automatizada que sobe o Docker Desktop, o Minikube e o túnel HTTPS em segundo plano (MinikubeTunnelAuto). |
-| `k8s-devsecops-architecture.png` | Diagrama visual isométrico da arquitetura de segurança implementada. |
+| `main.py` | Aplicação web Python (porta `8080` ou `PORT` dinâmica) com painel visual animado, relatório de auditoria em tempo real, integração `ldap3` e endpoints REST de conformidade. |
+| `requirements.txt` | Dependências Python isoladas em ambiente virtual (`ldap3==2.9.1`). |
+| `Dockerfile` | Build *multi-stage* baseado em **`debian:bookworm-slim` puro**, sem `pip`/`setuptools`/`wheel` residuais, com `HEALTHCHECK` e execução não-root (`UID/GID 10001`). |
+| `k8s-deployment-hardened.yaml` | Define o namespace isolado (`app-segura`), `Deployment` endurecido, `Service` e `ResourceQuota`. |
+| `k8s-openldap.yaml` | Implanta o servidor de diretório **OpenLDAP** (`osixia/openldap:1.5.0`) no cluster para registro da aplicação e armazenamento de atributos binários (`jpegPhoto`). |
+| `k8s-network-policy-zerotrust.yaml` | Firewall de microssegmentação via **Calico** (`default-deny-all`), liberando apenas entrada pelo NGINX Ingress (`8080`), DNS interno (`53`) e consulta LDAP (`389`) entre a aplicação e o diretório. |
+| `k8s-hpa-autoscaling.yaml` | Escalonamento horizontal automático (**HPA** de 1 a 5 réplicas) baseado em consumo de CPU (`50%`). |
+| `k8s-ingress-tls.yaml` | Exposição externa via **NGINX Ingress Controller** com terminação HTTPS/TLS (`https://app-segura.local`). |
+| `k8s-sealed-secret.yaml` | Gestão assimétrica de credenciais em repositório Git via **Bitnami Sealed Secrets**. |
+| `pipeline-devsecops.ps1` | Pipeline automatizada de auditoria estática (`trivy config`), build de imagem, varredura de CVEs (`trivy image`) e deploy no cluster. |
+| `iniciar-cluster.ps1` | Script de inicialização automatizada que valida o Docker Desktop, inicia o Minikube, audita com Trivy, ativa o túnel HTTPS invisível e abre o navegador. |
+| `security-scan.json` | Relatório estruturado gerado na compilação com os indicadores reais de auditoria do **Trivy** e **Docker Scout**. |
 
 ---
 
-## Camadas de Segurança Implementadas
+## Camadas de Segurança, Diretório e Conformidade (LGPD)
 
-1. **Supply Chain & Hardening de Imagem (Zero CVEs Corrigíveis):**
-   * Base final em **`debian:bookworm-slim` puro** com `python3-minimal` e ambiente virtual criado com `--without-pip`.
-   * Eliminação completa de `pip`, `setuptools` e `wheel` residuais, atingindo **0 vulnerabilidades corrigíveis (`Fixable = 0`) no Docker Scout e no Trivy**.
-   * Execução sem privilégios administrativos (`UID 10001`, `GID 10001`, `fsGroup 10001`), sistema de arquivos raiz imutável (`readOnlyRootFilesystem: true`) e remoção total de *Linux Capabilities* (`drop: [ALL]`).
-2. **Auditoria Contínua (Trivy 100/100 & Docker Scout):**
-   * Validação estática de todos os manifestos e `Dockerfile` (`trivy config`) antes do build.
-   * Bloqueio automático de imagens com CVEs críticas ou altas corrigíveis (`trivy image`).
-   * Inspeção em tempo de execução dos recursos ativos no cluster (`trivy k8s`).
-3. **Isolamento de Rede & Criptografia:**
-   * Micro-segmentação com `NetworkPolicy` (Calico) bloqueando tráfego lateral e saídas externas não autorizadas.
-   * Terminação TLS/HTTPS no domínio `app-segura.local` com certificado armazenado em `Secret`.
-   * Descriptografia *in-cluster* de segredos via `SealedSecrets`, montados apenas em memória com permissão `0440`.
-4. **Resiliência e Governança:**
-   * Sondas de integridade (`readinessProbe` e `livenessProbe`).
-   * Cotas rígidas de CPU, memória e quantidade de Pods (`ResourceQuota`) aliadas ao escalonamento automático (`HPA`).
+1. **Cadeia de Suprimentos e Imagem Ultra-Enxuta:**
+   * Construção *multi-stage* partindo de **`debian:bookworm-slim` puro** com `python3` e ambiente virtual sem `pip`.
+   * **Zero vulnerabilidades corrigíveis (`Fixable = 0`)** validadas tanto no **Trivy** quanto no **Docker Scout**.
+   * Execução sem privilégios administrativos (`UID 10001`, `GID 10001`), `readOnlyRootFilesystem: true`, perfil `seccomp: RuntimeDefault` e remoção total de *Linux Capabilities* (`drop: [ALL]`).
+2. **Diretório Corporativo OpenLDAP Containerizado:**
+   * Árvore de diretório `dc=empresa,dc=local` com unidade organizacional dedicada (`ou=aplicacoes`).
+   * Autenticação de serviço via *Bind DN* (`cn=k8s-app-segura,ou=aplicacoes,dc=empresa,dc=local`) e armazenamento/leitura dinâmica da imagem da arquitetura no atributo `jpegPhoto`.
+3. **Rede de Confiança Zero (Calico NetworkPolicy):**
+   * Política `default-deny-all` bloqueando tráfego lateral e conexões externas não autorizadas.
+   * Liberação granular apenas para o **NGINX Ingress** na porta `8080`, resolução **CoreDNS** (`53`) e tráfego interno TCP `389` exclusivo entre `python-app-segura` e `openldap-server`.
+4. **Governança e Adequação Técnica à LGPD (Lei nº 13.709/2018 - Art. 46):**
+   * **Privacy by Design & Security by Default:** Criptografia TLS/HTTPS em trânsito, segredos montados apenas em memória RAM (`0440`) via *Sealed Secrets* e mascaramento automático de credenciais (*Data Masking*) em interfaces e logs.
+   * Cabeçalhos HTTP de privacidade e proteção (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`).
 
 ---
 
-## Pré-Requisitos do Ambiente
+## Endpoints Disponíveis na Aplicação
 
-* **Docker Desktop** e **Minikube** iniciados com CNI Calico:
-  ```powershell
-  minikube start --driver=docker --base-image="kicbase/stable:v0.0.51" --kubernetes-version=v1.31.0 --cni=calico --memory=2200mb --cpus=2
-  ```
-* **Addons habilitados no Minikube:**
-  ```powershell
-  minikube addons enable metrics-server
-  minikube addons enable ingress
-  ```
-* **Controlador Bitnami Sealed Secrets (`v0.41.2`):**
-  ```powershell
-  kubectl apply -f https://github.com
-  ```
-* **Ferramentas CLI no Windows:** `kubectl`, `trivy` (`winget install AquaSecurity.Trivy`) e `kubeseal.exe`.
+| Rota | Método | Descrição |
+| :--- | :--- | :--- |
+| `/` | `GET` | Painel web responsivo em português com a ilustração isométrica animada carregada do OpenLDAP, status do certificado TLS e indicadores reais do Trivy e Docker Scout. |
+| `/health` | `GET` | Sonda de integridade JSON para *Load Balancers* e *Probes* do Kubernetes. |
+| `/security-audit` | `GET` | Auditoria em tempo de execução comprovando `is_root: false`, `runtime_uid: 10001`, leitura de segredo e métricas de vulnerabilidades. |
+| `/lgpd-compliance` | `GET` | Relatório técnico JSON mapeando as proteções implementadas aos requisitos do **Art. 46 da LGPD**. |
+| `/ldap-status` | `GET` | Testa a autenticação *Bind DN* no `openldap-service:389` e retorna os metadados do nó `cn=k8s-app-segura` em JSON. |
+| `/ldap-photo` | `GET` | Extrai e serve os bytes da imagem armazenada no atributo `jpegPhoto` do OpenLDAP. |
 
 ---
 
-## Como Executar o Deploy Completo
+## Como Executar Localmente (Kubernetes / Minikube)
 
-Para auditar, construir e atualizar toda a aplicação com uma nova versão de imagem:
-
-```powershell
-cd C:\Ck8s-estudos\k8s-devsecops-python-hardened
-.\pipeline-devsecops.ps1 -ImageTag "1.0.1"
-```
-
-### Como Acessar via HTTPS (`https://app-segura.local`)
-
-1. Garanta que o domínio local esteja mapeado em `C:\Windows\System32\drivers\etc\hosts`:
-   ```text
-   127.0.0.1 app-segura.local
-   ```
-2. Em uma aba do PowerShell aberta como **Administrador**, inicie o túnel de rede (mantenha aberto):
+1. **Subir o cluster completo e o túnel HTTPS automático:**
    ```powershell
-   minikube tunnel
+   cd C:\Ck8s-estudos\k8s-devsecops-python-hardened
+   .\iniciar-cluster.ps1
    ```
-3. Acesse **`https://app-segura.local`** no navegador ou valide pelo terminal:
+2. **Validar os endpoints localmente:**
    ```powershell
-   curl.exe -k https://app-segura.local
+   curl.exe -sk https://app-segura.local
+   curl.exe -sk https://app-segura.local
+   curl.exe -sk https://app-segura.local
+   curl.exe -sk https://app-segura.local
+   ```
+3. **Encerrar o túnel e o cluster para liberar memória RAM:**
+   ```powershell
+   Stop-ScheduledTask -TaskName "MinikubeTunnelAuto"; minikube stop
    ```
 
 ---
 
-## Comandos Úteis de Auditoria e Operação
+## Deploy na Nuvem (Render)
 
-* **Verificar status dos Pods, HPA e Políticas de Rede:**
-  ```powershell
-  kubectl get pods,hpa,networkpolicy,ingress -n app-segura
-  ```
-* **Acompanhar consumo de CPU e Memória em tempo real:**
-  ```powershell
-  kubectl top pods -n app-segura
-  ```
-* **Auditar o namespace em execução com Trivy:**
-  ```powershell
-  trivy k8s --include-namespaces app-segura --ignore-unfixed --report summary --severity HIGH,CRITICAL
-  ```
-
+A aplicação suporta execução nativa em plataformas de nuvem via `Dockerfile`:
+* **Runtime:** `Docker` (utiliza a mesma imagem blindada `debian:bookworm-slim` com usuário não-root `UID 10001`).
+* **Variáveis de Ambiente:** `API_TOKEN` (injetada de forma segura pelo painel da nuvem) e `PORT` (detectada automaticamente).
