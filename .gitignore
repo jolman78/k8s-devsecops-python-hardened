@@ -1,0 +1,22 @@
+# Executáveis e arquivos compactados locais
+*.exe
+*.tar.gz
+*.zip
+
+# Chaves privadas, certificados brutos e kubeconfigs temporários
+*.key
+*.crt
+*.pem
+kube-temp.yaml
+sealed-controller.yaml
+
+# Arquivos antigos de outros estudos na mesma pasta
+site-custom.yaml
+deployment-com-secret.yaml
+
+# Cache e arquivos temporários do Python e Windows
+__pycache__/
+*.py[cod]
+.venv/
+Thumbs.db
+.DS_Store
