@@ -1,0 +1,13 @@
+FROM grafana/grafana:latest AS src
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd -g 10001 graf && useradd -u 10001 -g graf -s /sbin/nologin graf && \
+    mkdir -p /var/lib/grafana /var/log/grafana /etc/grafana /usr/share/grafana && \
+    chown -R 10001:10001 /var/lib/grafana /var/log/grafana /etc/grafana /usr/share/grafana
+COPY --from=src /usr/share/grafana /usr/share/grafana
+COPY --from=src /etc/grafana /etc/grafana
+USER 10001:10001
+WORKDIR /usr/share/grafana
+EXPOSE 3000
+ENTRYPOINT ["/usr/share/grafana/bin/grafana", "server", "--homepath=/usr/share/grafana", "--config=/etc/grafana/grafana.ini"]

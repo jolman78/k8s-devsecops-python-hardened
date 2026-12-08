@@ -1,0 +1,4 @@
+FROM nginx-ingress-hardened:1.15.1-go1273
+USER root
+RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/*
+USER 101
