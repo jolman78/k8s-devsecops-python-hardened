@@ -1,3 +1,8 @@
+import time
+START_TIME = time.time()
+REQUEST_COUNT = 0
+LDAP_QUERIES = 0
+import login_ext
 import json
 import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -68,7 +73,7 @@ body {{ font-family:system-ui,-apple-system,sans-serif; background:radial-gradie
 <div class="header">
 <h1>🛡️ Arquitetura DevSecOps Corporativa no Kubernetes</h1>
 <p>Aplicação Python Debian-Slim Segura rodando no espaço de nomes <strong>app-segura</strong></p>
-<span class="badge">🔒 HTTPS/TLS Ativo | Chave Criptografada: {token}</span>
+<span class="badge">🔒 HTTPS/TLS Ativo | Chave Criptografada: {token}</span> <a href="/login" style="margin-left:8px;color:#38bdf8;font-weight:bold;text-decoration:none">🔐 Login LDAP</a>
 </div>
 <div class="hero"><img src="/ldap-photo" alt="Arquitetura DevSecOps Kubernetes"></div>
 <div class="scan">
@@ -97,6 +102,26 @@ body {{ font-family:system-ui,-apple-system,sans-serif; background:radial-gradie
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        global REQUEST_COUNT, LDAP_QUERIES
+        REQUEST_COUNT += 1
+        if self.path in ("/ldap-status", "/ldap-photo", "/login"):
+            LDAP_QUERIES += 1
+        if self.path == "/metrics":
+            uptime = round(time.time() - START_TIME, 2)
+            scan = get_scan_summary()
+            body = (
+                f"app_http_requests_total {REQUEST_COUNT}\n"
+                f"app_ldap_queries_total {LDAP_QUERIES}\n"
+                f"app_uptime_seconds {uptime}\n"
+                f"app_security_fixable_cves {scan['trivy_critical'] + scan['trivy_high']}\n"
+            )
+            self.send_response(200)
+            self.send_header("Content-type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(body.encode("utf-8"))
+            return
+        if self.path == "/login":
+            self.send_response(200); self.send_header("Content-type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(login_ext.LOGIN_HTML.replace("{fb}", "").encode("utf-8")); return
         if self.path == "/ldap-status":
             try:
                 server = Server("openldap-service", port=389, get_info=ALL)
@@ -156,10 +181,16 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(HTML_TEMPLATE.format(token=get_masked_token(), **scan).encode("utf-8"))
 
+    def do_POST(self):
+        global REQUEST_COUNT, LDAP_QUERIES; REQUEST_COUNT += 1; LDAP_QUERIES += 1
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode("utf-8")
+        self.send_response(200); self.send_header("Content-type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(login_ext.autenticar(body).encode("utf-8"))
+
     def log_message(self, format, *args):
         return
 
 if __name__ == "__main__":
     HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+
 
 
