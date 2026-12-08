@@ -2,8 +2,11 @@ FROM debian:bookworm-slim
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get upgrade -y && \
     apt-get install -y --no-install-recommends slapd ldap-utils ca-certificates debconf && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    mkdir -p /var/run/slapd /etc/ldap/slapd.d /var/lib/ldap && \
+    chown -R openldap:openldap /var/run/slapd /etc/ldap/slapd.d /var/lib/ldap
 COPY entrypoint-ldap.sh /usr/local/bin/entrypoint-ldap.sh
 RUN chmod +x /usr/local/bin/entrypoint-ldap.sh
 EXPOSE 389
+USER openldap
 ENTRYPOINT ["/usr/local/bin/entrypoint-ldap.sh"]
