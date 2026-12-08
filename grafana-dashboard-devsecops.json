@@ -1,0 +1,130 @@
+{
+  "title": "DevSecOps Kubernetes - App Python & OpenLDAP",
+  "uid": "devsecops-k8s-app",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Total de Requisições HTTP (app_http_requests_total)",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "app_http_requests_total",
+          "legendFormat": "Requisições HTTP",
+          "datasource": {
+            "uid": "cg6m6776lgflsf",
+            "type": "prometheus"
+          }
+        }
+      ],
+      "datasource": {
+        "uid": "cg6m6776lgflsf",
+        "type": "prometheus"
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Consultas Autenticadas OpenLDAP (app_ldap_queries_total)",
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "expr": "app_ldap_queries_total",
+          "legendFormat": "Consultas Bind DN LDAP",
+          "datasource": {
+            "uid": "cg6m6776lgflsf",
+            "type": "prometheus"
+          }
+        }
+      ],
+      "datasource": {
+        "uid": "cg6m6776lgflsf",
+        "type": "prometheus"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Tempo de Atividade (Segundos)",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "targets": [
+        {
+          "expr": "app_uptime_seconds",
+          "legendFormat": "Uptime (s)",
+          "datasource": {
+            "uid": "cg6m6776lgflsf",
+            "type": "prometheus"
+          }
+        }
+      ],
+      "datasource": {
+        "uid": "cg6m6776lgflsf",
+        "type": "prometheus"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Vulnerabilidades Corrigíveis (Trivy / Scout)",
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "expr": "app_security_fixable_cves",
+          "legendFormat": "CVEs Fixable",
+          "datasource": {
+            "uid": "cg6m6776lgflsf",
+            "type": "prometheus"
+          }
+        }
+      ],
+      "datasource": {
+        "uid": "cg6m6776lgflsf",
+        "type": "prometheus"
+      }
+    }
+  ]
+}

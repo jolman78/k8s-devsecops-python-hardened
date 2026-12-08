@@ -1,0 +1,15 @@
+FROM golang:1.27.3-bookworm AS builder
+WORKDIR /src
+RUN git clone --depth 1 --branch controller-v1.15.1 https://github.com/kubernetes/ingress-nginx.git .
+RUN printf 'package main\nimport ("os";"os/signal";"syscall")\nfunc main(){c:=make(chan os.Signal,1);signal.Notify(c,syscall.SIGTERM,syscall.SIGINT);<-c}\n' > /tmp/ws.go
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o /out/nginx-ingress-controller ./cmd/nginx && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o /out/dbg ./cmd/dbg && \
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o /out/wait-shutdown /tmp/ws.go
+
+FROM registry.k8s.io/ingress-nginx/controller:v1.15.1
+USER root
+COPY --from=builder /out/nginx-ingress-controller /nginx-ingress-controller
+COPY --from=builder /out/dbg /dbg
+COPY --from=builder /out/wait-shutdown /wait-shutdown
+RUN chmod +x /nginx-ingress-controller /dbg /wait-shutdown
+USER 101
